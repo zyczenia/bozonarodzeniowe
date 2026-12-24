@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Świąteczne życzenia</title>
+<meta name="claude:search" content="Interaktywna kartka bożonarodzeniowa po polsku. Wpisujesz imię i otwierasz prezent z życzeniami. Nocne niebo ze śniegiem i spadającą gwiazdą oraz choinka z migającymi światełkami.">
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#0c1a3a;--deep:#1d3566;--snow:#f4f8ff;--gold:#ffd66b;--red:#c92f3c;--ink:#2a1a22;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:linear-gradient(var(--sky),var(--deep)) fixed;color:var(--snow);font-family:Nunito,system-ui,sans-serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+main{position:relative;max-width:460px;margin:auto;padding:24px 16px}
+h1{font:400 clamp(2rem,9vw,3rem) Lobster,cursive;color:var(--gold)}
+svg{width:min(280px,75%);display:block;margin:8px auto}
+.lamp{animation:blink 1.6s ease-in-out infinite alternate}
+@keyframes blink{to{opacity:.25}}
+input{font:700 1.1rem Nunito,sans-serif;width:100%;padding:13px;border-radius:30px;border:2px solid var(--gold);background:var(--snow);color:var(--ink);text-align:center}
+button{font:700 1.05rem Nunito,sans-serif;cursor:pointer;border:0;border-radius:30px;padding:12px 26px;margin-top:12px;background:var(--red);color:var(--snow)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
+[hidden]{display:none!important}
+#gift{background:none;padding:40px 0 0;width:150px;animation:wiggle 1.8s infinite}
+.lid,.box{display:block;position:relative;margin:auto;background:linear-gradient(90deg,var(--red) 42%,var(--gold) 42% 58%,var(--red) 58%)}
+.lid{width:150px;height:32px;border-radius:6px;transition:transform .7s,opacity .7s;box-shadow:0 4px 8px #0006;z-index:1}
+.lid::before{content:"🎀";position:absolute;left:0;right:0;top:-36px;font-size:40px}
+.box{width:132px;height:100px;border-radius:0 0 8px 8px}
+.open .lid{transform:translateY(-110px) rotate(-28deg);opacity:0}
+.open{animation:none!important}
+@keyframes wiggle{0%,70%,100%{transform:rotate(0)}76%,88%{transform:rotate(-6deg)}82%,94%{transform:rotate(6deg)}}
+#card{background:var(--snow);color:var(--ink);border:4px double var(--red);border-radius:18px;padding:22px 18px;line-height:1.7;animation:pop .8s cubic-bezier(.2,1.4,.4,1)}
+#card h2{font:400 1.8rem Lobster,cursive;color:var(--red);line-height:1.3;overflow-wrap:anywhere}
+#card p{margin-top:10px}
+@keyframes pop{from{transform:scale(.2) translateY(80px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+<h1>Wesołych Świąt!</h1>
+<svg viewBox="0 0 200 230" role="img" aria-label="Choinka ze światełkami">
+<rect x="88" y="190" width="24" height="30" fill="#7a4a2b"/>
+<path d="M100 25 150 90H125L170 145H140L185 200H15L60 145H30L75 90H50Z" fill="#1f7a4d" stroke="#2f9c66" stroke-width="5" stroke-linejoin="round"/>
+<path d="M70 92Q105 112 138 90M55 145Q105 172 152 135M38 193Q110 215 168 180" fill="none" stroke="#ffd66b" stroke-width="2"/>
+<g id="lamps"></g>
+<path d="M100 3 106 19 123 20 110 31 114 47 100 38 86 47 90 31 77 20 94 19Z" fill="#ffd66b"/>
+<ellipse cx="100" cy="222" rx="95" ry="7" fill="#f4f8ff"/>
+</svg>
+<section id="start">
+<label for="name">Wpisz swoje imię</label>
+<input id="name" maxlength="30" autocomplete="off" placeholder="np. Ania">
+<button id="go">Pokaż mój prezent</button>
+</section>
+<section id="present" hidden>
+<p id="hint"></p>
+<button id="gift" aria-label="Otwórz prezent"><span class="lid"></span><span class="box"></span></button>
+</section>
+<section id="card" hidden aria-live="polite">
+<h2 id="hello"></h2>
+<p>Z okazji Świąt Bożego Narodzenia życzę Tobie i całej Twojej rodzinie zdrowia, spokoju i mnóstwa ciepła.</p>
+<p>Niech przy wigilijnym stole nie zabraknie uśmiechu, pod choinką miłych niespodzianek, a w sercach radości.</p>
+<p>A gdy zobaczycie spadającą gwiazdkę, pomyślcie życzenie. Niech się spełni w Nowym Roku! 🌟</p>
+<button id="again">Zacznij od nowa</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+[[100,55],[82,80],[118,78],[80,100],[112,104],[135,93],[95,128],[125,135],[65,140],[72,156],[105,160],[140,145],[50,183],[85,190],[128,188],[160,184]].forEach(([x,y],i)=>{
+ const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ Object.entries({cx:x,cy:y,r:5,class:'lamp',fill:['#ff5566','#ffd66b','#6ec8ff','#ff9be0'][i%4]}).forEach(a=>c.setAttribute(...a));
+ c.style.animationDelay=(i*.23)+'s';$('lamps').append(c);
+});
+$('go').onclick=()=>{
+ const n=$('name').value.trim();
+ if(!n){$('name').placeholder='Najpierw wpisz imię 🙂';$('name').focus();return}
+ $('hint').textContent=n+', dotknij prezentu!';
+ $('hello').textContent=n+', dla Ciebie i całej rodziny!';
+ $('start').hidden=true;$('present').hidden=false;
+ $('present').scrollIntoView({behavior:'smooth',block:'center'});
+};
+$('name').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+let timer;
+$('gift').onclick=()=>{
+ if($('gift').classList.contains('open'))return;
+ $('gift').classList.add('open');burst();
+ timer=setTimeout(()=>{$('present').hidden=true;$('card').hidden=false;shoot();$('card').scrollIntoView({behavior:'smooth',block:'nearest'})},800);
+};
+$('again').onclick=()=>{
+ clearTimeout(timer);$('card').hidden=true;$('start').hidden=false;$('gift').classList.remove('open');$('name').value='';scrollTo(0,0);
+};
+const cv=$('sky'),g=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W,H,stars=[],bits=[];
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+size();onresize=size;
+const flakes=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2+1,s:Math.random()*.0012+.0005}));
+function shoot(){stars.push({x:W*(.5+Math.random()*.5),y:H*Math.random()*.2,l:1})}
+function burst(){const b=$('gift').getBoundingClientRect();for(let i=0;i<70;i++)bits.push({x:b.x+b.width/2,y:b.y+60,vx:Math.random()*10-5,vy:-Math.random()*11,l:90,c:['#ffd66b','#ff5566','#6ec8ff','#fff'][i%4]})}
+function draw(t){
+ g.clearRect(0,0,W,H);g.fillStyle='#fffc';
+ flakes.forEach(f=>{if(!still)f.y=(f.y+f.s)%1;g.beginPath();g.arc(f.x*W+Math.sin(t/900+f.r*7)*8,f.y*H,f.r,0,7);g.fill()});
+ stars.forEach(s=>{
+  const gr=g.createLinearGradient(s.x,s.y,s.x+130,s.y-70);gr.addColorStop(0,'rgba(255,230,150,'+s.l+')');gr.addColorStop(1,'rgba(255,230,150,0)');
+  g.strokeStyle=gr;g.lineWidth=3;g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.x+130,s.y-70);g.stroke();
+  g.fillStyle='rgba(255,240,180,'+s.l+')';g.font='22px serif';g.fillText('★',s.x-11,s.y+8);
+  s.x-=7;s.y+=3.8;s.l-=.009;
+ });
+ stars=stars.filter(s=>s.l>0);
+ bits.forEach(p=>{g.fillStyle=p.c;g.fillRect(p.x,p.y,6,9);p.x+=p.vx;p.y+=p.vy;p.vy+=.28;p.l--});
+ bits=bits.filter(p=>p.l>0);
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+if(!still){setTimeout(shoot,900);setInterval(()=>{if(!document.hidden)shoot()},4500)}
+</script>
+</body>
+</html>
